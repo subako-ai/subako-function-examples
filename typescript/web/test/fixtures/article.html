@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Measuring cold starts - Example Blog</title>
+<meta property="og:site_name" content="Example Blog">
+<meta name="author" content="Ada Example">
+<script>document.write("script text");</script>
+<style>body { color: red; }</style>
+</head>
+<body>
+<nav><a href="/">Home</a> <a href="/about">About</a> <a href="/archive">Archive of every post</a></nav>
+<main>
+<article>
+<h1>Measuring cold starts</h1>
+<p>We measured how long a WebAssembly function takes to answer its first call, across three runtimes and two sizes of module, and the results surprised us. See <a href="../docs/setup.html">the setup guide</a> for how to reproduce them, and <a href="#results">the results</a> below.</p>
+<p>Each run started a fresh process, loaded the module, and answered a single <code>tools/call</code> request. We repeated every measurement fifty times and kept the median, which hides the occasional slow run caused by the disk cache.</p>
+<h2 id="results">Results</h2>
+<table>
+<tr><td>Runtime</td><td>Small</td><td>Large</td></tr>
+<tr><td>wasmtime</td><td>12 ms</td><td>48 ms</td></tr>
+<tr><td>node</td><td colspan="2">31 ms | both</td></tr>
+</table>
+<p>The setup script is short:</p>
+<pre>for i in $(seq 50); do
+  ./run.sh | tail -1
+done</pre>
+<ul>
+<li>Small modules start in <strong>tens of milliseconds</strong>.</li>
+<li>Large modules need <del>seconds</del> about fifty milliseconds.</li>
+</ul>
+<p><img src="data:image/png;base64,iVBORw0KGgo=" alt="a chart of start times"> <img src="/img/chart.png" alt="chart"></p>
+<p>Startup time grows with the size of the module, but far more slowly than we expected, because compilation is cached between runs and only the first one pays for it in full.</p>
+</article>
+</main>
+<footer>Copyright Example Blog. <a href="/privacy">Privacy</a></footer>
+</body>
+</html>

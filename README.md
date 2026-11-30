@@ -15,6 +15,7 @@ Written with [subako-function-sdk](https://crates.io/crates/subako-function-sdk)
 | [quickjs](rust/quickjs/) | Runs JavaScript in [QuickJS](https://github.com/quickjs-ng/quickjs), with `fetch` through the worker and the Volume's files |
 | [pptx](rust/pptx/) | Builds PowerPoint decks from JavaScript with [PptxGenJS](https://gitbrent.github.io/PptxGenJS/) in QuickJS, with Subako slide masters |
 | [html](rust/html/) | Draws HTML pages to PNG with [Blitz](https://github.com/DioxusLabs/blitz), so agents can check the layout of HTML they write, and names elements that stick out past the viewport |
+| [ocr](rust/ocr/) | Reads the text in images (OCR) in Japanese, Chinese and English, vertical Japanese included, with PaddleOCR's PP-OCRv5 models running in [RTen](https://github.com/robertknight/rten) |
 | [github](rust/github/) | Reads GitHub for questions about a repository: any read-only REST API path, files and directories, and whole repositories downloaded to the Volume, with an optional token from a Subako vault |
 
 ### Build a Rust example
@@ -49,6 +50,26 @@ subako function create dist/<name>.tar.gz
 ```
 
 Go examples need Go 1.25 or later; git needs Go 1.26.
+
+## TypeScript
+
+Written with [@subako-ai/function-sdk](https://github.com/subako-ai/subako-function-sdk-typescript), each package starting from [subako-function-template-typescript](https://github.com/subako-ai/subako-function-template-typescript).
+
+| Example | What it does |
+| --- | --- |
+| [web](typescript/web/) | Reads web pages: a URL's main content as Markdown, found with Mozilla's [Readability](https://github.com/mozilla/readability) (Firefox's Reader View), in any encoding, with PDFs and other files saved to the Volume |
+
+### Build a TypeScript example
+
+```sh
+cd typescript/web
+npm install
+npm test
+npm run pack                                   # <name>.tar.gz
+subako function create <name>.tar.gz
+```
+
+TypeScript examples need Node 20 or later.
 
 ## License
 

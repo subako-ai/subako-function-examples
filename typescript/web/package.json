@@ -1,0 +1,23 @@
+{
+	"name": "web",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "function-sdk build",
+		"pack": "function-sdk pack",
+		"typecheck": "tsc --noEmit",
+		"test": "function-sdk build && node --test test/*.test.mjs"
+	},
+	"dependencies": {
+		"@mozilla/readability": "^0.6.0",
+		"@subako-ai/function-sdk": "^0.1.3",
+		"linkedom": "^0.18.15",
+		"text-encoding": "^0.7.0",
+		"turndown": "^7.2.5",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@types/turndown": "^5.0.6",
+		"typescript": "^7"
+	}
+}

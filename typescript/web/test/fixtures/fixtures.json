@@ -1,0 +1,14 @@
+{
+	"https://example.test/old-post": { "status": 301, "headers": { "location": "/blog/2026/cold-starts" } },
+	"https://example.test/blog/2026/cold-starts": {
+		"headers": { "content-type": "text/html; charset=utf-8" },
+		"file": "article.html"
+	},
+	"https://example.test/neko": { "headers": { "content-type": "text/html" }, "file": "sjis.html" },
+	"https://example.test/api/status": {
+		"headers": { "content-type": "application/json" },
+		"body": "{\"ok\":true,\"calls\":3918}"
+	},
+	"https://example.test/files/report": { "headers": { "content-type": "application/pdf" }, "file": "report.pdf" },
+	"https://example.test/loop": { "status": 302, "headers": { "location": "https://example.test/loop" } }
+}

@@ -1,0 +1,26 @@
+[package]
+name = "ocr-function"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "tiff"] }
+# A machine learning runtime in Rust that loads ONNX models.
+rten = { version = "0.27.0", default-features = false, features = ["onnx_format"] }
+rten-tensor = "0.27.0"
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+subako-function-sdk = "0.2.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
+
+# The models are too slow to test unoptimized.
+[profile.test]
+opt-level = 3
+[profile.dev.package."*"]
+opt-level = 3
