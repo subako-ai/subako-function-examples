@@ -1,0 +1,28 @@
+[package]
+name = "heic-function"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+# A HEIF container and HEVC decoder in safe Rust.
+heifer = { version = "=1.10.0", default-features = false, features = ["heic"] }
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+subako-function-sdk = "0.2.1"
+
+[dev-dependencies]
+# The tests encode the HEIC files they convert.
+heifer = { version = "=1.10.0", default-features = false, features = ["heic", "encoder"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
+
+# Decoding is too slow to test unoptimized.
+[profile.test]
+opt-level = 3
+[profile.dev.package."*"]
+opt-level = 3
