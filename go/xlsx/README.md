@@ -1,6 +1,6 @@
 # xlsx
 
-A Subako function package that writes and reads Excel workbooks on the Volume with [excelize](https://github.com/qax-os/excelize), written in Go with [subako-function-sdk-go](https://github.com/subako-ai/subako-function-sdk-go) and the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk).
+A Subako function package that writes, fills in and reads Excel workbooks on the Volume with [excelize](https://github.com/qax-os/excelize), written in Go with [subako-function-sdk-go](https://github.com/subako-ai/subako-function-sdk-go) and the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk).
 
 ## Functions
 
@@ -41,6 +41,40 @@ returns what each formula calculates to, so a mistake shows up before anyone ope
   "calculated": { "Q3!B4": "200", "Q3!C4": "25,400.50" }
 }
 ```
+
+### `update_xlsx`
+
+Fills in cells of a workbook that already exists, such as a form someone sent, and saves it. Every cell it does not name keeps its value, and the workbook keeps its sheets, styles, merged areas, dropdowns and macros: a value written to a cell takes on that cell's style.
+
+| Input | |
+| --- | --- |
+| `path` | The `.xlsx` or `.xlsm` on the Volume |
+| `output` | Volume path to save to, with the same extension, so a workbook with macros stays one. `path` itself changes it in place. Missing directories are created |
+| `cells` | The cells to write: each has a `sheet`, a `cell` such as `F12`, and a `value` as in `create_xlsx`. `null` clears the cell. In a merged area, write to its top-left cell |
+
+```json
+{
+  "path": "/volume/tmp/checklist.xlsx",
+  "output": "/volume/tmp/checklist_filled.xlsx",
+  "cells": [
+    { "sheet": "Checklist", "cell": "E12", "value": "Yes" },
+    { "sheet": "Checklist", "cell": "F12", "value": "Data is encrypted at rest with AES-256." }
+  ]
+}
+```
+
+returns the cells that held something before, so replacing an answer someone already gave shows up, and what each formula written calculates to:
+
+```json
+{
+  "path": "/volume/tmp/checklist_filled.xlsx",
+  "bytes": 48338,
+  "written": 2,
+  "overwritten": [{ "cell": "Checklist!E12", "previous": "TBD" }]
+}
+```
+
+A sheet the workbook lacks, or a cell inside a merged area other than its top-left one, is refused before anything is written.
 
 ### `read_xlsx`
 

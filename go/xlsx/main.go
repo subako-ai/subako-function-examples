@@ -1,5 +1,5 @@
-// A Subako function package that writes and reads Excel workbooks on the
-// session volume with excelize.
+// A Subako function package that writes, fills in and reads Excel workbooks
+// on the session volume with excelize.
 package main
 
 import (
@@ -223,6 +223,118 @@ func usedRange(f *excelize.File, sheet string) (string, error) {
 	return "A1:" + last, nil
 }
 
+type CellWrite struct {
+	Sheet string `json:"sheet" jsonschema:"the sheet's name"`
+	Cell  string `json:"cell" jsonschema:"the cell, such as F12; in a merged area, its top-left cell"`
+	Value any    `json:"value" jsonschema:"a number, a boolean, a string, or null to clear the cell; a string starting with = is a formula"`
+}
+
+type UpdateInput struct {
+	Path   string      `json:"path" jsonschema:"volume path of the .xlsx or .xlsm to fill in"`
+	Output string      `json:"output" jsonschema:"volume path to save the filled-in workbook to, with the same extension; may be path itself to change it in place; missing directories are created"`
+	Cells  []CellWrite `json:"cells" jsonschema:"the cells to write; every other cell, sheet, style, merge, dropdown and macro is kept as it was"`
+}
+
+type Overwritten struct {
+	Cell     string `json:"cell" jsonschema:"sheet!cell"`
+	Previous string `json:"previous" jsonschema:"what the cell displayed before"`
+}
+
+type Updated struct {
+	Path    string `json:"path"`
+	Bytes   int64  `json:"bytes"`
+	Written int    `json:"written"`
+	// Cells that held something before, so replacing a question or an
+	// answer someone already gave shows up.
+	Overwritten []Overwritten     `json:"overwritten,omitempty" jsonschema:"cells that were not empty before, and what they held"`
+	Calculated  map[string]string `json:"calculated,omitempty" jsonschema:"each written formula's value by sheet!cell, or the error calculating it"`
+}
+
+func update(ctx context.Context, req *mcp.CallToolRequest, in UpdateInput) (*mcp.CallToolResult, Updated, error) {
+	if len(in.Cells) == 0 {
+		return nil, Updated{}, errors.New("name at least one cell to write")
+	}
+	if !strings.EqualFold(filepath.Ext(in.Path), filepath.Ext(in.Output)) {
+		return nil, Updated{}, fmt.Errorf("output must keep the extension of %s, so a workbook with macros stays one", filepath.Base(in.Path))
+	}
+	f, err := excelize.OpenFile(in.Path)
+	if err != nil {
+		return nil, Updated{}, err
+	}
+	defer f.Close()
+	out := Updated{Calculated: map[string]string{}}
+	for _, w := range in.Cells {
+		at := w.Sheet + "!" + w.Cell
+		if err := writable(f, w.Sheet, w.Cell); err != nil {
+			return nil, Updated{}, fmt.Errorf("%s: %w", at, err)
+		}
+		previous, _, err := cellValue(f, w.Sheet, w.Cell)
+		if err != nil {
+			return nil, Updated{}, fmt.Errorf("%s: %w", at, err)
+		}
+		if previous != "" {
+			out.Overwritten = append(out.Overwritten, Overwritten{Cell: at, Previous: previous})
+		}
+		if w.Value == nil {
+			err = f.SetCellValue(w.Sheet, w.Cell, nil)
+		} else {
+			err = setCell(f, w.Sheet, w.Cell, w.Value)
+		}
+		if err != nil {
+			return nil, Updated{}, fmt.Errorf("%s: %w", at, err)
+		}
+		out.Written++
+	}
+	for _, w := range in.Cells {
+		if s, ok := w.Value.(string); ok && strings.HasPrefix(s, "=") {
+			value, err := f.CalcCellValue(w.Sheet, w.Cell)
+			if err != nil {
+				value = "error: " + err.Error()
+			}
+			out.Calculated[w.Sheet+"!"+w.Cell] = value
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(in.Output), 0o755); err != nil {
+		return nil, Updated{}, err
+	}
+	if err := f.SaveAs(in.Output); err != nil {
+		return nil, Updated{}, err
+	}
+	info, err := os.Stat(in.Output)
+	if err != nil {
+		return nil, Updated{}, err
+	}
+	out.Path, out.Bytes = in.Output, info.Size()
+	return nil, out, nil
+}
+
+// writable refuses a cell a value written to would not show in: one on a
+// sheet the workbook lacks, or one inside a merged area other than its
+// top-left cell.
+func writable(f *excelize.File, sheet, cell string) error {
+	if index, err := f.GetSheetIndex(sheet); err != nil || index < 0 {
+		return fmt.Errorf("no sheet %q; the workbook has %s", sheet, strings.Join(f.GetSheetList(), ", "))
+	}
+	col, row, err := excelize.CellNameToCoordinates(cell)
+	if err != nil {
+		return err
+	}
+	merged, err := f.GetMergeCells(sheet)
+	if err != nil {
+		return err
+	}
+	for _, m := range merged {
+		left, top, right, bottom, err := corners(m.GetStartAxis() + ":" + m.GetEndAxis())
+		if err != nil {
+			continue
+		}
+		if col >= left && col <= right && row >= top && row <= bottom && (col != left || row != top) {
+			return fmt.Errorf("inside the merged area %s:%s; write to %s", m.GetStartAxis(), m.GetEndAxis(), m.GetStartAxis())
+		}
+	}
+	return nil
+}
+
 type ReadInput struct {
 	Path  string `json:"path" jsonschema:"volume path of the .xlsx to read"`
 	Sheet string `json:"sheet,omitempty" jsonschema:"the sheet to read; the first sheet when omitted"`
@@ -326,6 +438,7 @@ func corners(area string) (left, top, right, bottom int, err error) {
 func main() {
 	server := mcp.NewServer(&mcp.Implementation{Name: "xlsx", Version: "0.1.0"}, nil)
 	mcp.AddTool(server, &mcp.Tool{Name: "create_xlsx", Description: "Write an Excel workbook to the volume from sheets of rows, with formulas, a bold frozen header row, column widths and number formats. Returns what each formula calculates to."}, create)
+	mcp.AddTool(server, &mcp.Tool{Name: "update_xlsx", Description: "Fill in cells of an existing Excel workbook on the volume, such as a form someone sent, and save it, keeping every other cell, sheet, style, merged area, dropdown and macro as it was. Returns the cells that held something before."}, update)
 	mcp.AddTool(server, &mcp.Tool{Name: "read_xlsx", Description: "Read cells from an Excel workbook on the volume as Excel displays them, with formulas calculated, along with every sheet's name and used range."}, read)
 	subakofn.Serve(server)
 }
