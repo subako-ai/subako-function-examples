@@ -1,0 +1,6 @@
+[target.wasm32-wasip1]
+# Subako runs WebAssembly 2.0, which has SIMD.
+rustflags = ["-C", "target-feature=+simd128"]
+# `cargo test --target wasm32-wasip1` runs the tests in wasmtime too, with
+# target/ as the guest's /volume/tmp and the memory Subako gives a call.
+runner = "wasmtime run -W max-memory-size=536870912 --dir target::/volume/tmp"

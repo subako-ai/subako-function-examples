@@ -16,6 +16,7 @@ Written with [subako-function-sdk](https://crates.io/crates/subako-function-sdk)
 | [pptx](rust/pptx/) | Builds PowerPoint decks from JavaScript with [PptxGenJS](https://gitbrent.github.io/PptxGenJS/) in QuickJS, with Subako slide masters |
 | [html](rust/html/) | Draws HTML pages to PNG with [Blitz](https://github.com/DioxusLabs/blitz), so agents can check the layout of HTML they write, and names elements that stick out past the viewport |
 | [ocr](rust/ocr/) | Reads the text in images (OCR) in Japanese, Chinese and English, vertical Japanese included, with PaddleOCR's PP-OCRv5 models running in [RTen](https://github.com/robertknight/rten) |
+| [heic](rust/heic/) | Converts HEIC and HEIF images, such as iPhone photos, to JPEG with [heifer](https://github.com/HarpeLm/Heifer), upright and in sRGB |
 | [github](rust/github/) | Reads GitHub for questions about a repository: any read-only REST API path, files and directories, and whole repositories downloaded to the Volume, with an optional token from a Subako vault |
 
 ### Build a Rust example
